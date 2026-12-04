@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# mate-browser: drive Mate Browser agent Spaces from a terminal or another agent (Goose, Claude Code).
+# Same commands as browsertool.py. Works from inside a Flatpak (re-runs itself on the host,
+# where the browser's control socket lives).
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/mate-browser" "$@"; fi
+exec /usr/bin/python3 "$HERE/browsertool.py" "$@"

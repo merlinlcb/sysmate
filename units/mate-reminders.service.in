@@ -1,0 +1,7 @@
+[Unit]
+Description=mate: hand calendar heads-ups and due reminders to ntfy (no-op until calendar + ntfy are set up)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=@SYSMATE_DIR@/.venv/bin/python @SYSMATE_DIR@/caltool.py sync

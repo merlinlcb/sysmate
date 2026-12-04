@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SysMate control helper: sysmate {start|stop|restart|status|log|open|health}
+set -euo pipefail
+URL="${SYSMATE_URL:-http://127.0.0.1:8760}"
+case "${1:-status}" in
+  start)   systemctl --user start sysmate   && echo "sysmate started -> $URL" ;;
+  stop)    systemctl --user stop sysmate    && echo "sysmate stopped" ;;
+  restart) systemctl --user restart sysmate && echo "sysmate restarted -> $URL" ;;
+  status)  systemctl --user status sysmate --no-pager -n 15 || true ;;
+  log)     journalctl --user -u sysmate -f -o cat ;;
+  open)    xdg-open "$URL" >/dev/null 2>&1 & echo "opening $URL" ;;
+  health)  curl -s "$URL/api/dashboard" | python3 -c '
+import json,sys
+for c in json.load(sys.stdin)["cards"]:
+    print("[%-4s] %-20s %-42s %s" % (c["status"], c["title"], c["value"][:40], c["detail"][:60]))' ;;
+  *) echo "usage: sysmate {start|stop|restart|status|log|open|health}" >&2; exit 2 ;;
+esac

@@ -1,0 +1,15 @@
+[Unit]
+Description=mate tools over MCP (127.0.0.1:8761, bearer key in ~/.config/sysmate/mcp-token; read-only + low-risk tools only)
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory=@SYSMATE_DIR@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@SYSMATE_DIR@/.venv/bin/python @SYSMATE_DIR@/mcp_server.py
+Restart=on-failure
+RestartSec=3
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

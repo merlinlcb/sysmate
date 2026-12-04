@@ -1,0 +1,4 @@
+#!/bin/sh
+# mate-setup: mail accounts, calendar and Paperclip for mate (same as mate://accounts in Mate Browser).
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec "$HERE/.venv/bin/python" "$HERE/mate_setup.py" "$@"

@@ -1,0 +1,14 @@
+[Unit]
+Description=mate-router: OpenAI-style endpoint for other apps, with the one-heavy-model policy (settings: mate://models)
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory=@SYSMATE_DIR@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@SYSMATE_DIR@/.venv/bin/python @SYSMATE_DIR@/mate_router.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

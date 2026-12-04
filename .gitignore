@@ -1,0 +1,17 @@
+# Never commit: secrets, local data, backups, build/venv output
+.venv/
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+*.bak.*
+*.tgz
+*.db
+*.sqlite
+bench-*.txt
+n8n/
+.env
+*.secret
+*token*
+*.key
+/stage/

@@ -1,0 +1,19 @@
+[Unit]
+Description=SysMate - local AI assistant (mate) for this PC
+Documentation=file://@SYSMATE_DIR@/README.md
+After=network.target ollama.service ollama-cpu.service
+
+[Service]
+Type=exec
+WorkingDirectory=@SYSMATE_DIR@
+Environment=SYSMATE_PORT=8760
+Environment=SYSMATE_MODEL=auto
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@SYSMATE_DIR@/.venv/bin/python @SYSMATE_DIR@/app.py
+Restart=on-failure
+RestartSec=3
+# The sudo password lives in this process's memory. Keep it out of core dumps.
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

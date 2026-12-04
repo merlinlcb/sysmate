@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SysMate</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="dot" id="ollama-dot"></span> SysMate <small id="host-label"></small></div>
+  <div class="spacer"></div>
+  <span class="pill" id="tool-pill" title="Show every tool the model can call">tools</span>
+  <label class="toggle" title="Skip approval prompts. Off is strongly recommended.">
+    <input type="checkbox" id="auto-approve"> auto-approve
+  </label>
+  <select id="model" title="Ollama model (must support tool calling)"></select>
+  <button id="sudo-btn" class="pill locked">sudo locked</button>
+  <button id="reset" class="ghost" title="Clear the conversation">new chat</button>
+</header>
+
+<main>
+  <aside id="side">
+    <div class="side-head">
+      system health <span class="spacer"></span>
+      <span id="dash-age"></span>
+      <button id="refresh" class="ghost" style="padding:2px 8px;font-size:11px">refresh</button>
+    </div>
+    <div id="cards"></div>
+  </aside>
+
+  <section id="chat">
+    <div id="log"></div>
+    <div id="composer">
+      <div id="suggestions"></div>
+      <div class="composer-row">
+        <textarea id="input" rows="1" placeholder="Ask about this machine, or describe what needs fixing…  (Enter to send, Shift+Enter for a newline)"></textarea>
+        <button id="send" class="primary">Send</button>
+        <button id="stop" class="danger hidden">Stop</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

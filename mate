@@ -1,0 +1,155 @@
+#!/usr/bin/python3
+"""mate -- drive this PC from text prompts, through SysMate (http://127.0.0.1:8760).
+
+    mate                       interactive prompt (Ctrl-D or 'exit' to quit)
+    mate turn the volume down  one-shot
+    mate -n ...                start a fresh conversation first
+    mate -m cpu:gpt-oss:20b    pick a model/lane for this run ('auto' is the default)
+    mate --models              list models (cpu: = CPU lane, game-safe)
+
+Shares the conversation and approval gate with the SysMate web UI. Low-risk desktop
+actions run straight away; anything that changes the system asks y/n here.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+BASE = os.environ.get("SYSMATE_URL", "http://127.0.0.1:8760")
+TTY = sys.stdout.isatty()
+
+
+def c(code, text):
+    return f"\033[{code}m{text}\033[0m" if TTY else text
+
+
+DIM, BOLD, YEL, RED, GRN, CYN = "2", "1", "33", "31", "32", "36"
+
+
+def api(path, body=None, timeout=15):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data, {"Content-Type": "application/json"},
+                                 method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def ask_approval(ev):
+    print()
+    print(c(YEL, "  ┌ approval needed: ") + c(BOLD, ev["name"]) +
+          (c(RED, "  [root]") if ev.get("privileged") else ""))
+    for line in ev["command"].splitlines():
+        print(c(YEL, "  │ ") + line)
+    try:
+        ans = input(c(YEL, "  └ run it? [y/N, or type a note to refuse with] ")).strip()
+    except (EOFError, KeyboardInterrupt):
+        ans = ""
+        print()
+    ok = ans.lower() in ("y", "yes")
+    note = "" if ok or ans.lower() in ("", "n", "no") else ans
+    try:
+        api("/api/approve", {"id": ev["id"], "approved": ok, "note": note})
+    except urllib.error.URLError as exc:
+        print(c(RED, f"  could not send the answer: {exc}"))
+
+
+def turn(text):
+    req = urllib.request.Request(BASE + "/api/chat", json.dumps({"message": text}).encode(),
+                                 {"Content-Type": "application/json"}, method="POST")
+    try:
+        resp = urllib.request.urlopen(req, timeout=1800)
+    except urllib.error.HTTPError as exc:
+        print(c(RED, f"SysMate: {exc.code} {exc.read().decode(errors='replace')[:300]}"))
+        return
+    except urllib.error.URLError as exc:
+        print(c(RED, f"SysMate is not reachable at {BASE} ({exc.reason}). Try: sysmate start"))
+        return
+    with resp:
+        for raw in resp:
+            line = raw.decode("utf-8", errors="replace").strip()
+            if not line.startswith("data: "):
+                continue
+            ev = json.loads(line[6:])
+            t = ev.get("type")
+            if t == "lane":
+                print(c(DIM, f"  [{ev['model']} · {ev['why']}]"))
+            elif t == "assistant":
+                print("\n" + ev["text"].strip() + "\n")
+            elif t == "tool_call":
+                args = ", ".join(f"{k}={v}" for k, v in (ev.get("args") or {}).items())
+                print(c(DIM, f"  → {ev['name']}({args[:120]})"))
+            elif t == "tool_result":
+                if not ev.get("ok"):
+                    first = (ev.get("output") or "").strip().splitlines()[:2]
+                    print(c(RED, f"    ✗ {ev['name']}: {' / '.join(first)[:200]}"))
+            elif t == "approval_request":
+                ask_approval(ev)
+            elif t == "approval_resolved":
+                print(c(GRN if ev.get("approved") else RED,
+                        "    approved" if ev.get("approved") else "    refused"))
+            elif t == "error":
+                print(c(RED, "\n" + ev["text"] + "\n"))
+            elif t == "done":
+                break
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    if argv and argv[0] == "--models":
+        st = api("/api/state")
+        for m in st["models"]:
+            print(("* " if m == st["model"] else "  ") + m)
+        return
+    if argv and argv[0] in ("-n", "--new"):
+        api("/api/reset", {})
+        argv = argv[1:]
+    if len(argv) >= 2 and argv[0] in ("-m", "--model"):
+        api("/api/model", {"model": argv[1]})
+        argv = argv[2:]
+
+    if argv:
+        turn(" ".join(argv))
+        return
+
+    try:
+        import readline  # noqa: F401  (line editing + history)
+        hist = os.path.expanduser("~/.cache/sysmate/mate_history")
+        os.makedirs(os.path.dirname(hist), exist_ok=True)
+        try:
+            readline.read_history_file(hist)
+        except OSError:
+            pass
+    except ImportError:
+        hist = None
+    print(c(DIM, "mate — talk to SysMate. 'new' clears the conversation, Ctrl-D quits."))
+    while True:
+        try:
+            text = input(c(CYN, "mate› ")).strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not text:
+            continue
+        if text in ("exit", "quit"):
+            break
+        if text == "new":
+            api("/api/reset", {})
+            print(c(DIM, "  (new conversation)"))
+            continue
+        turn(text)
+    if hist:
+        try:
+            readline.write_history_file(hist)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except KeyboardInterrupt:
+        print()
