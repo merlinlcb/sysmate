@@ -9,6 +9,7 @@ It runs on your own model, asks before it changes anything, and never sends your
 ![python](https://img.shields.io/badge/Python-3.13-3776AB)
 ![ollama](https://img.shields.io/badge/models-Ollama-black)
 ![tools](https://img.shields.io/badge/tools-111-success)
+![license](https://img.shields.io/badge/license-MIT-blue)
 
 </div>
 
@@ -134,4 +135,4 @@ Adding a tool is one decorated function in `tools.py`. It shows up in the UI and
 
 ## License
 
-Not chosen yet. Until a license is added, all rights are reserved by the author.
+[MIT](LICENSE). Use it, change it, share it.
